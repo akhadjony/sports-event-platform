@@ -62,8 +62,7 @@ export interface IdempotencyKeys {
   created_at: Timestamp;
   key: string;
   request_hash: string;
-  response_body: Json;
-  response_status: number;
+  resource_id: string;
   scope: string;
 }
 

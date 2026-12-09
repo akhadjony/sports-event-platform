@@ -8,7 +8,7 @@ import { sql, type Insertable } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SPORT_KEYS } from '../../src/domain/sport/sport-registry.js';
 import type { Events } from '../../src/infrastructure/db/db-types.js';
-import { migrateDown, migrateToLatest } from '../../src/infrastructure/db/migrator.js';
+import { migrateToLatest, migrateToNone } from '../../src/infrastructure/db/migrator.js';
 import { createTestDatabase, type TestDatabase } from '../support/postgres.js';
 
 let testDb: TestDatabase;
@@ -248,7 +248,7 @@ describe('schema', () => {
     it('can be rolled back and re-applied', async () => {
       const scratch = await createTestDatabase();
       try {
-        await migrateDown(scratch.db);
+        await migrateToNone(scratch.db);
         const { rows } = await sql<{ count: string }>`
           SELECT count(*) FROM information_schema.tables WHERE table_name = 'events'`.execute(
           scratch.db,

@@ -1,6 +1,7 @@
 import type { Kysely } from 'kysely';
-import { Migrator, type Migration, type MigrationResultSet } from 'kysely/migration';
+import { Migrator, NO_MIGRATIONS, type Migration, type MigrationResultSet } from 'kysely/migration';
 import * as initialSchema from './migrations/0001_initial_schema.js';
+import * as idempotencyResourceReference from './migrations/0002_idempotency_resource_reference.js';
 
 /**
  * Migrations are registered explicitly rather than discovered on disk: the list is type-checked,
@@ -10,6 +11,7 @@ import * as initialSchema from './migrations/0001_initial_schema.js';
  */
 const MIGRATIONS: Readonly<Record<string, Migration>> = {
   '0001_initial_schema': initialSchema,
+  '0002_idempotency_resource_reference': idempotencyResourceReference,
 };
 
 export function createMigrator<T>(db: Kysely<T>): Migrator {
@@ -36,6 +38,13 @@ export async function migrateToLatest<T>(db: Kysely<T>): Promise<MigrationResult
 
 export async function migrateDown<T>(db: Kysely<T>): Promise<MigrationResultSet> {
   const resultSet = await createMigrator(db).migrateDown();
+  assertSucceeded(resultSet);
+  return resultSet;
+}
+
+/** Rolls back every migration. For tests and local resets only. */
+export async function migrateToNone<T>(db: Kysely<T>): Promise<MigrationResultSet> {
+  const resultSet = await createMigrator(db).migrateTo(NO_MIGRATIONS);
   assertSucceeded(resultSet);
   return resultSet;
 }
