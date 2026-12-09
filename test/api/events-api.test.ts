@@ -148,6 +148,7 @@ describe('POST /v1/events', () => {
     expect(problem(wrongSport.body)).toMatchObject({
       status: 422,
       code: 'COMPETITOR_SPORT_MISMATCH',
+      detail: `Competitor ${kac.id} plays Ice Hockey, not Football.`,
     });
 
     const unknown = await createEvent({ awayCompetitorId: '0198f7b2-9999-7000-8000-000000000001' });
@@ -308,7 +309,11 @@ describe('POST /v1/events/{id}/transitions', () => {
       action: 'finish',
       result: { home: 2, away: 2 },
     });
-    expect(problem(draw.body)).toMatchObject({ status: 422, code: 'DRAW_NOT_ALLOWED' });
+    expect(problem(draw.body)).toMatchObject({
+      status: 422,
+      code: 'DRAW_NOT_ALLOWED',
+      detail: 'Ice Hockey matches cannot end in a draw.',
+    });
   });
 
   it('rejects an unknown action', async () => {

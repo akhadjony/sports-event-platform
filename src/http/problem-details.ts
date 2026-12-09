@@ -1,5 +1,6 @@
 import type { ApplicationError } from '../application/errors.js';
 import { assertNever } from '../domain/shared/assert-never.js';
+import { sportDefinition } from '../domain/sport/sport-registry.js';
 import type { ValidationIssue } from '../domain/shared/validation.js';
 
 /** Failures that only exist at the transport level. */
@@ -98,12 +99,12 @@ function details(source: ProblemSource): Details {
       };
     case 'COMPETITOR_SPORT_MISMATCH':
       return {
-        detail: `Competitor ${source.competitorId} plays ${source.actualSport}, not ${source.expectedSport}.`,
+        detail: `Competitor ${source.competitorId} plays ${sportDefinition(source.actualSport).name}, not ${sportDefinition(source.expectedSport).name}.`,
       };
     case 'SAME_COMPETITOR':
       return { detail: 'homeCompetitorId and awayCompetitorId must differ.' };
     case 'DRAW_NOT_ALLOWED':
-      return { detail: `A ${source.sport} match cannot end in a draw.` };
+      return { detail: `${sportDefinition(source.sport).name} matches cannot end in a draw.` };
     case 'INVALID_TRANSITION':
       return { detail: `An event that is ${source.from} cannot ${source.command}.` };
     case 'VERSION_MISMATCH':
