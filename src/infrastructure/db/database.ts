@@ -1,4 +1,4 @@
-import { Kysely, PostgresDialect } from 'kysely';
+import { sql, Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 import type { DatabaseConfig } from '../config/config.js';
 import type { DB } from './db-types.js';
@@ -23,4 +23,14 @@ export function createDatabase(config: DatabaseConfig): Database {
     application_name: config.applicationName,
   });
   return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
+}
+
+/** True if the database answers a trivial query (bounded by the pool's connection timeout). */
+export async function pingDatabase(db: Database): Promise<boolean> {
+  try {
+    await sql`select 1`.execute(db);
+    return true;
+  } catch {
+    return false;
+  }
 }

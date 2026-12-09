@@ -32,13 +32,13 @@ export interface CreateEventInput {
   readonly awayCompetitorId: string;
   /** RFC 3339 with an explicit offset. */
   readonly startsAt: string;
-  readonly externalRefs?: readonly ExternalRefInput[];
+  readonly externalRefs?: readonly ExternalRefInput[] | undefined;
   readonly metadata?: unknown;
 }
 
 export interface CreateEventOptions {
   /** Makes retries safe: the same key + same request returns the originally created event. */
-  readonly idempotencyKey?: string;
+  readonly idempotencyKey?: string | undefined;
 }
 
 export interface CreateEventOutput {

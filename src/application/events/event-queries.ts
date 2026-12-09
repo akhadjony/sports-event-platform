@@ -64,15 +64,16 @@ export async function getEventByExternalRef(
 }
 
 export interface ListEventsInput {
-  readonly sport?: string;
-  readonly statuses?: readonly string[];
-  readonly competitorId?: string;
-  readonly from?: string;
-  readonly to?: string;
-  readonly order?: string;
-  readonly limit?: number;
+  readonly sport?: string | undefined;
+  /** Statuses to include (any of). */
+  readonly status?: readonly string[] | undefined;
+  readonly competitorId?: string | undefined;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+  readonly order?: string | undefined;
+  readonly limit?: number | undefined;
   /** Decoded pagination cursor. */
-  readonly after?: { readonly startsAt: string; readonly id: string };
+  readonly after?: { readonly startsAt: string; readonly id: string } | undefined;
 }
 
 const parseStatus = (raw: string): Result<EventStatus, string> =>
@@ -95,7 +96,7 @@ export async function listEvents(
 ): Promise<Result<Page<EventView, EventCursor>, ValidationFailed>> {
   const fields = validate({
     sport: optional(input.sport, parseSportKey),
-    statuses: optional(input.statuses, (values) => parseEach(values, parseStatus)),
+    status: optional(input.status, (values) => parseEach(values, parseStatus)),
     competitorId: optional(input.competitorId, parseCompetitorId),
     from: optional(input.from, Instant.fromIso),
     to: optional(input.to, Instant.fromIso),
@@ -115,9 +116,10 @@ export async function listEvents(
   if (!fields.ok || rangeIssues.length > 0) {
     return err(validationFailed([...(fields.ok ? [] : fields.error.issues), ...rangeIssues]));
   }
-  const { cursor, order, limit, ...filters } = fields.value;
+  const { cursor, order, limit, status, ...filters } = fields.value;
   const page = await deps.eventReadModel.list({
     ...withoutUndefined(filters),
+    ...(status === undefined ? {} : { statuses: status }),
     ...(cursor === undefined ? {} : { after: cursor }),
     order: order ?? 'asc',
     limit: limit ?? DEFAULT_PAGE_SIZE,

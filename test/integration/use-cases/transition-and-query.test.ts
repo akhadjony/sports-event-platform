@@ -163,12 +163,12 @@ describe('queries', () => {
     const error = unwrapErr(
       await app().listEvents({
         limit: 500,
-        statuses: ['live', 'paused'],
+        status: ['live', 'paused'],
         from: '2025-08-01T00:00:00Z',
         to: '2025-07-01T00:00:00Z',
       }),
     );
-    expect(error.issues.map((i) => i.path).sort()).toEqual(['limit', 'statuses[1]', 'to']);
+    expect(error.issues.map((i) => i.path).sort()).toEqual(['limit', 'status[1]', 'to']);
   });
 
   it('finds an event by an external reference', async () => {

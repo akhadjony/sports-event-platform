@@ -54,9 +54,9 @@ export async function getCompetitor(
 }
 
 export interface ListCompetitorsInput {
-  readonly sport?: string;
-  readonly limit?: number;
-  readonly after?: { readonly sport: string; readonly nameKey: string };
+  readonly sport?: string | undefined;
+  readonly limit?: number | undefined;
+  readonly after?: { readonly sport: string; readonly nameKey: string } | undefined;
 }
 
 const parseCursor = (raw: { sport: string; nameKey: string }): Result<CompetitorCursor, string> => {

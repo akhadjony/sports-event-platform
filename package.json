@@ -29,7 +29,9 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/migrate.ts latest",
     "db:migrate:down": "tsx --env-file-if-exists=.env src/migrate.ts down",
     "db:codegen": "tsx scripts/generate-db-types.ts",
-    "db:codegen:check": "tsx scripts/generate-db-types.ts --check"
+    "db:codegen:check": "tsx scripts/generate-db-types.ts --check",
+    "openapi:generate": "tsx scripts/generate-openapi.ts",
+    "openapi:check": "tsx scripts/generate-openapi.ts --check"
   },
   "lint-staged": {
     "*.{ts,js,mjs}": [
@@ -64,7 +66,13 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@fastify/swagger": "^9.9.6",
+    "@fastify/swagger-ui": "^6.1.5",
+    "@fastify/under-pressure": "^9.2.2",
+    "fastify": "^5.12.8",
+    "fastify-type-provider-zod": "^7.0.0",
     "kysely": "^0.29.9",
+    "openapi-types": "^12.1.3",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "uuid": "^14.0.3",

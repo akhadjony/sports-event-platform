@@ -1,0 +1,1893 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sports Event Platform API",
+    "version": "1.0.0",
+    "description": "Schedule sport events, move them through their lifecycle and query them. Errors are RFC 9457 problem documents; writes use optimistic concurrency (ETag / If-Match) and optional idempotency keys."
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "summary": "Liveness: the process is up",
+        "tags": [
+          "health"
+        ],
+        "responses": {
+          "200": {
+            "description": "The process is up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Readiness: the database is reachable and the instance is not shutting down",
+        "tags": [
+          "health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ready for traffic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not ready: database unreachable or shutting down",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sports": {
+      "get": {
+        "operationId": "listSports",
+        "summary": "List the supported sports",
+        "tags": [
+          "sports"
+        ],
+        "responses": {
+          "200": {
+            "description": "All supported sports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/competitors": {
+      "post": {
+        "operationId": "createCompetitor",
+        "summary": "Register a competitor (team or athlete) for a sport",
+        "tags": [
+          "competitors"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompetitorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The registered competitor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competitor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A competitor with this name already exists in the sport",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listCompetitors",
+        "summary": "List competitors, ordered by sport then name",
+        "tags": [
+          "competitors"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "sport",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Page size, 1-100 (default 20)"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "Opaque cursor from page.nextCursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of competitors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitorPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter, limit or cursor",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/competitors/{id}": {
+      "get": {
+        "operationId": "getCompetitor",
+        "summary": "Get one competitor",
+        "tags": [
+          "competitors"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Resource id (UUID)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The competitor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competitor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a valid UUID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such competitor",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events": {
+      "post": {
+        "operationId": "createEvent",
+        "summary": "Schedule a new event",
+        "tags": [
+          "events"
+        ],
+        "description": "Creates the event in status `scheduled`. Send an `Idempotency-Key` to make retries safe; a replayed response carries `Idempotent-Replayed: true`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "description": "Makes retries safe: repeating a request with the same key returns the original result"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The scheduled event (or the replayed original)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed or invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate fixture or external reference",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A business rule was violated, or the idempotency key was reused",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listEvents",
+        "summary": "List events, filtered and ordered by start time",
+        "tags": [
+          "events"
+        ],
+        "description": "Keyset-paginated: follow `page.nextCursor` (or the `Link: rel=\"next\"` header) with the same filters.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "sport",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "example": "scheduled,live",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "description": "Comma-separated: scheduled, postponed, live, finished, cancelled, abandoned"
+          },
+          {
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "competitorId",
+            "required": false,
+            "description": "Events where this competitor plays home or away"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "description": "startsAt >= from (RFC 3339 with offset)"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "description": "startsAt < to (RFC 3339 with offset)"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "description": "asc (default) or desc, by startsAt"
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Page size, 1-100 (default 20)"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "description": "Opaque cursor from page.nextCursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportEventPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter, limit or cursor",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/{id}": {
+      "get": {
+        "operationId": "getEvent",
+        "summary": "Get one event",
+        "tags": [
+          "events"
+        ],
+        "description": "Returns an `ETag`; revalidate with `If-None-Match` to get `304 Not Modified` cheaply.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Resource id (UUID)"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportEvent"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the cached copy is current"
+          },
+          "400": {
+            "description": "The id is not a valid UUID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such event",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/by-external-ref/{provider}/{externalId}": {
+      "get": {
+        "operationId": "getEventByExternalRef",
+        "summary": "Find an event by an upstream provider's id",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "provider",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "externalId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid provider or external id",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No event carries this external reference",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/{id}/transitions": {
+      "post": {
+        "operationId": "transitionEvent",
+        "summary": "Apply a lifecycle command (start, postpone, reschedule, cancel, finish, abandon)",
+        "tags": [
+          "events"
+        ],
+        "description": "Requires `If-Match` with the ETag of the version being changed. A stale version yields 412 with `currentVersion`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Resource id (UUID)"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "description": "Required. The ETag of the version being changed, e.g. \"3\""
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event after the transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed command or If-Match header",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such event",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The lifecycle does not allow this command in the current status",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Stale version: re-read the event and retry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A business rule was violated (for example a draw in ice hockey)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match is missing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "events",
+      "description": "Sport events and their lifecycle"
+    },
+    {
+      "name": "competitors",
+      "description": "Teams and athletes"
+    },
+    {
+      "name": "sports",
+      "description": "Supported sports (reference data)"
+    },
+    {
+      "name": "health",
+      "description": "Probes for orchestrators"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "AbandonCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "abandon"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "AbandonedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "home": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "away": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "externalRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Free-form JSON object"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Increments with every change; the ETag carries the same value"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "const": "abandoned"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "examples": [
+              "Waterlogged pitch"
+            ]
+          },
+          "abandonedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "startsAt",
+          "home",
+          "away",
+          "externalRefs",
+          "metadata",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "status",
+          "startedAt",
+          "reason",
+          "abandonedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CancelCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "cancel"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "CancelledEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "home": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "away": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "externalRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Free-form JSON object"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Increments with every change; the ETag carries the same value"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "const": "cancelled"
+          },
+          "reason": {
+            "type": "string",
+            "examples": [
+              "Waterlogged pitch"
+            ]
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "startsAt",
+          "home",
+          "away",
+          "externalRefs",
+          "metadata",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "status",
+          "reason",
+          "cancelledAt"
+        ],
+        "additionalProperties": false
+      },
+      "Competitor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "name",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "CompetitorPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Competitor"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "CompetitorSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "CreateCompetitorRequest": {
+        "type": "object",
+        "properties": {
+          "sport": {
+            "type": "string",
+            "examples": [
+              "football"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "1-100 characters; whitespace is normalised; unique per sport, ignoring case",
+            "examples": [
+              "Salzburg"
+            ]
+          }
+        },
+        "required": [
+          "sport",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "CreateEventRequest": {
+        "type": "object",
+        "properties": {
+          "sport": {
+            "type": "string",
+            "description": "One of: football, ice_hockey",
+            "examples": [
+              "football"
+            ]
+          },
+          "homeCompetitorId": {
+            "type": "string",
+            "description": "Home competitor; must play `sport`",
+            "format": "uuid"
+          },
+          "awayCompetitorId": {
+            "type": "string",
+            "description": "Away competitor; must play `sport` and differ from home",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "description": "RFC 3339 date-time WITH an explicit offset (naive local times are rejected as ambiguous)",
+            "examples": [
+              "2025-07-18T18:30:00+02:00"
+            ]
+          },
+          "externalRefs": {
+            "description": "At most 10, one per provider; unique across events",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "externalId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "provider",
+                "externalId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "metadata": {
+            "description": "Free-form JSON object, at most 8 KiB and 5 levels deep",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "sport",
+          "homeCompetitorId",
+          "awayCompetitorId",
+          "startsAt"
+        ],
+        "additionalProperties": false
+      },
+      "ExternalRef": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "examples": [
+              "demo-feed"
+            ]
+          },
+          "externalId": {
+            "type": "string",
+            "examples": [
+              "m-1001"
+            ]
+          }
+        },
+        "required": [
+          "provider",
+          "externalId"
+        ],
+        "additionalProperties": false,
+        "description": "An upstream provider's id for this event"
+      },
+      "FinishCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "finish"
+          },
+          "result": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "number"
+              },
+              "away": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "action",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "FinishedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "home": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "away": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "externalRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Free-form JSON object"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Increments with every change; the ETag carries the same value"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "const": "finished"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "result": {
+            "$ref": "#/components/schemas/MatchResult"
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "startsAt",
+          "home",
+          "away",
+          "externalRefs",
+          "metadata",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "status",
+          "startedAt",
+          "finishedAt",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "LiveEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "home": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "away": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "externalRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Free-form JSON object"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Increments with every change; the ETag carries the same value"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "const": "live"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "startsAt",
+          "home",
+          "away",
+          "externalRefs",
+          "metadata",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "status",
+          "startedAt"
+        ],
+        "additionalProperties": false
+      },
+      "MatchResult": {
+        "type": "object",
+        "properties": {
+          "home": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "away": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "home",
+          "away"
+        ],
+        "additionalProperties": false
+      },
+      "PageInfo": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "nextCursor": {
+            "description": "Pass as `cursor` to get the next page; null on the last page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "limit",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "PostponeCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "postpone"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "PostponedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "home": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "away": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "externalRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Free-form JSON object"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Increments with every change; the ETag carries the same value"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "const": "postponed"
+          },
+          "reason": {
+            "type": "string",
+            "examples": [
+              "Waterlogged pitch"
+            ]
+          },
+          "postponedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "startsAt",
+          "home",
+          "away",
+          "externalRefs",
+          "metadata",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "status",
+          "reason",
+          "postponedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "examples": [
+              "urn:sports-event-platform:problem:version-mismatch"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "description": "The request path"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_FAILED",
+              "BAD_REQUEST",
+              "INVALID_CURSOR",
+              "MALFORMED_JSON",
+              "EVENT_NOT_FOUND",
+              "COMPETITOR_NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "INVALID_TRANSITION",
+              "DUPLICATE_EVENT",
+              "DUPLICATE_COMPETITOR",
+              "EXTERNAL_REF_TAKEN",
+              "VERSION_MISMATCH",
+              "PAYLOAD_TOO_LARGE",
+              "UNSUPPORTED_MEDIA_TYPE",
+              "SAME_COMPETITOR",
+              "COMPETITOR_SPORT_MISMATCH",
+              "UNKNOWN_COMPETITOR",
+              "DRAW_NOT_ALLOWED",
+              "IDEMPOTENCY_KEY_REUSED",
+              "PRECONDITION_REQUIRED",
+              "INTERNAL",
+              "SERVICE_UNAVAILABLE"
+            ],
+            "description": "Stable, machine-readable error code"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Correlates the response with server logs"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            }
+          },
+          "currentVersion": {
+            "description": "For VERSION_MISMATCH: the version the resource is at now",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "code",
+          "requestId"
+        ],
+        "additionalProperties": false,
+        "description": "RFC 9457 problem details (media type application/problem+json)"
+      },
+      "RescheduleCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "reschedule"
+          },
+          "startsAt": {
+            "type": "string",
+            "examples": [
+              "2025-07-19T18:30:00+02:00"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "startsAt"
+        ],
+        "additionalProperties": false
+      },
+      "ScheduledEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "home": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "away": {
+            "$ref": "#/components/schemas/CompetitorSummary"
+          },
+          "externalRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Free-form JSON object"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Increments with every change; the ETag carries the same value"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "UTC timestamp, RFC 3339",
+            "examples": [
+              "2025-07-18T16:30:00.000Z"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "const": "scheduled"
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "startsAt",
+          "home",
+          "away",
+          "externalRefs",
+          "metadata",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Sport": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "football",
+              "ice_hockey"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "allowsDraw": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "allowsDraw"
+        ],
+        "additionalProperties": false
+      },
+      "SportEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ScheduledEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PostponedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/LiveEvent"
+          },
+          {
+            "$ref": "#/components/schemas/FinishedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/CancelledEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AbandonedEvent"
+          }
+        ],
+        "description": "A sport event; the fields present depend on `status`",
+        "discriminator": {
+          "propertyName": "status",
+          "mapping": {
+            "scheduled": "#/components/schemas/ScheduledEvent",
+            "postponed": "#/components/schemas/PostponedEvent",
+            "live": "#/components/schemas/LiveEvent",
+            "finished": "#/components/schemas/FinishedEvent",
+            "cancelled": "#/components/schemas/CancelledEvent",
+            "abandoned": "#/components/schemas/AbandonedEvent"
+          }
+        }
+      },
+      "SportEventPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SportEvent"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "SportList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sport"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "StartCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "start"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "TransitionCommand": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StartCommand"
+          },
+          {
+            "$ref": "#/components/schemas/PostponeCommand"
+          },
+          {
+            "$ref": "#/components/schemas/RescheduleCommand"
+          },
+          {
+            "$ref": "#/components/schemas/CancelCommand"
+          },
+          {
+            "$ref": "#/components/schemas/FinishCommand"
+          },
+          {
+            "$ref": "#/components/schemas/AbandonCommand"
+          }
+        ],
+        "description": "A lifecycle command. scheduled: start, postpone, reschedule, cancel. postponed: reschedule, cancel. live: finish, abandon. finished, cancelled and abandoned are final.",
+        "discriminator": {
+          "propertyName": "action",
+          "mapping": {
+            "start": "#/components/schemas/StartCommand",
+            "postpone": "#/components/schemas/PostponeCommand",
+            "reschedule": "#/components/schemas/RescheduleCommand",
+            "cancel": "#/components/schemas/CancelCommand",
+            "finish": "#/components/schemas/FinishCommand",
+            "abandon": "#/components/schemas/AbandonCommand"
+          }
+        }
+      },
+      "ValidationIssue": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "examples": [
+              "externalRefs[0].provider"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
