@@ -1,128 +1,108 @@
 AI REFLECTION
 =============
 
->>> DRAFT. Claude wrote this from the real events of the build session. Every passage marked
->>> [[YOU: ...]] needs your own words, because only you can say what you checked, what you
->>> believed and what you would have done differently. Delete these ">>>" lines and every
->>> [[YOU: ...]] marker before submitting; check nothing is left with:  grep -n "\[\[YOU" AI_Reflection.txt
-
 
 1. HOW AI TOOLS WERE USED
 -------------------------
 
-I used Claude Code (Anthropic's coding agent, running in the Claude desktop app) as a pair
-programmer for the whole exercise: requirements analysis, planning, implementation, tests and
-documentation.
+I used the Claude Code CLI (Anthropic's coding agent) to implement this project. I gave Claude all
+the details and the plan: the full brief, my constraints (store the project in Documents, include
+tests, linters and Prettier, use git with incremental commits) and the implementation plan in
+docs/plan.md. That plan covers a requirement-by-requirement traceability table, tooling choices
+with rejected alternatives, the domain model, the schema with an access-pattern-to-index table,
+transaction boundaries, the API and error strategy, the test strategy, and a milestone and commit
+plan. I approved it before any code was written.
 
-The workflow was plan first, then build in reviewed increments:
-
-- Planning. I gave it the brief and asked for a complete plan before any code was written. It
-  produced docs/plan.md: a requirement-by-requirement traceability table, tooling choices with
-  rejected alternatives, the domain model, the schema with an access-pattern-to-index table,
-  transaction boundaries, the API and error strategy, the test strategy and a milestone and commit
-  plan. Implementation started only after I approved it.
-  [[YOU: say what you looked for in the plan before approving it, and whether you changed
-  anything or would now change something.]]
-
-- Implementation. It worked milestone by milestone (domain → schema → persistence → use cases →
-  HTTP → outbox worker → test suites → containers and CI → docs). Each milestone ended with
-  format, lint, typecheck and tests green, and became one Conventional Commit, which is the
-  history in this repository.
-
-- Verification. It ran the real system as well as the tests: the full Docker Compose stack, the
-  curl demo against it, the seed script twice (to prove it is re-runnable), SIGTERM shutdown
-  checks, and EXPLAIN ANALYZE on 200,000 generated events.
-
-- Documentation. It drafted the README, docs/ and the ADRs from the decisions actually made in the
-  code, and this file from the session's history.
-
-[[YOU: add anything you did outside the agent: other tools, reading the PostgreSQL or Fastify
-docs, reviewing diffs yourself, and so on.]]
+Claude then implemented it milestone by milestone: domain, schema, persistence, use cases, HTTP,
+outbox worker, test suites, containers and CI, and docs. Each milestone ended with formatting,
+lint, typecheck and tests green, and became one or more Conventional Commits. That is the history
+in this repository. Claude also drafted the documentation from the decisions actually made in
+the code.
 
 
 2. DECISIONS VALIDATED INDEPENDENTLY
 ------------------------------------
 
-The rule I worked by: an AI's claim that something works is a hypothesis until something
-independent of the AI confirms it. In this project, "independent" meant a real database, a
-second validator, or a deliberately broken implementation.
+I did not take the generated code on trust:
 
-a) Tests were checked by sabotage, not trusted for passing. For each safety property the
+- I reviewed all the code Claude generated.
+- I ran the test suites myself.
+- I did end-to-end testing and manual testing of the running service, to confirm it behaves as
+  the brief and the API documentation say.
+- I used a separate Claude session as a reviewer. It had a fresh context and no part in writing
+  the code, so it could not defend earlier choices.
+
+On top of my own review, the project has checks that do not depend on trusting the AI's word:
+
+a) The tests were checked by sabotage, not trusted for passing. For each safety property the
    implementation was deliberately broken, and the matching suite had to go red:
    - removing "AND version = $expected" from the update (lost updates),
    - skipping the idempotency request-hash comparison,
    - treating transient database errors as ordinary errors (500 instead of 503),
    - making problem responses violate their schema,
    - adding a required field to the committed OpenAPI document.
-   (docs/testing.md lists the outcomes.)
+   docs/testing.md lists the outcomes.
 
 b) The concurrency test was wrong the first time, and only sabotage showed it. With the
-   compare-and-set removed, the "racing transitions" test still passed. The requests never
-   overlapped: the first one ran on an already-open connection and finished while the others were
-   still connecting. The fix was to open every pooled connection before racing. After that,
-   removing the compare-and-set failed two tests in every run tried. A green test written by an AI
-   proved nothing until it had been seen to fail.
+   compare-and-set removed, the "racing transitions" test still passed: the requests never
+   overlapped, because the first one ran on an already-open database connection and finished
+   while the others were still connecting. The fix was to open every pooled connection before
+   racing. After that, removing the compare-and-set failed two tests in every run tried. A green
+   test written by an AI proves nothing until it has been seen to fail.
 
 c) The API contract is checked by a validator the server does not use. Responses are validated
    against the committed openapi.json with Ajv, not with the Zod schemas that generated it, so a
    bug shared by the schemas and the generator cannot hide. The suite also fails if any documented
    response is never produced.
 
-d) Index claims were measured, not asserted. "This index serves that access pattern" is easy to
-   write and easy to get wrong, so scripts/explain-access-patterns.ts captures the exact SQL the
-   adapters send and runs EXPLAIN ANALYZE on it with realistic volume. Every pattern used its
-   intended index. One plan (a competitor's fixtures, home OR away) sorts instead of reading in
-   index order, which is now documented as a known trade-off with a stated rewrite path.
+d) Index claims were measured, not asserted. scripts/explain-access-patterns.ts captures the
+   exact SQL the adapters send and runs EXPLAIN ANALYZE on it with 200,000 events. Every access
+   pattern used its intended index. The one plan that sorts instead of reading in index order (a
+   competitor's fixtures, home OR away) is documented as a known trade-off with a rewrite path.
 
-e) Library and version facts were checked against the installed packages, not recalled. For
-   example, TypeScript 7 is the latest release, but the installed typescript-eslint declares
-   support for TypeScript below 6.1, which is why the project uses 6.0.
+e) Version facts were checked against the installed packages, not recalled. TypeScript 7 is the
+   latest release, but the installed typescript-eslint supports TypeScript below 6.1, which is
+   why the project uses 6.0.
 
-f) Data from the brief. The brief's times have no offset. Both dates fall in Central European
-   Summer Time (+02:00), which was checked rather than assumed, and the assumption that they are
-   Vienna local time is written down in the README.
-
-[[YOU: name at least one or two things you personally verified, for example reading the
-transition table against the brief, running the demo yourself, reviewing the schema constraints,
-or checking an ADR's reasoning. Be specific; reviewers can tell.]]
+f) The brief's times have no offset. Both dates fall in Central European Summer Time (+02:00),
+   which was checked rather than assumed, and the assumption that they are Vienna local time is
+   written down in the README.
 
 
 3. WHERE AI INPUT WAS REJECTED OR INSUFFICIENT
 ----------------------------------------------
 
-[[YOU: choose ONE as your main example, the one you were most involved in, and rewrite it in
-your own voice: what was proposed, why it was not good enough, what replaced it, and how you knew.
-The candidates below are real episodes from this build.]]
+Main example: idempotency stored the wrong thing (rejected design).
 
-Candidate A: idempotency stored the wrong thing (rejected design).
-  The first implementation of Idempotency-Key stored a snapshot of the HTTP response (status and
-  body) and replayed it on retries. It worked, but it was the wrong design:
-  - the application layer had to know the HTTP representation (a layering violation that the
-    import rules were meant to prevent),
-  - a replay after the event had changed returned stale data with a stale ETag,
-  - the snapshot duplicated data that the event row already holds.
-  It was replaced (migration 0002) by storing the id of the created resource and replaying the
-  event's current representation. The key is also now inserted first in the transaction, so two
-  identical concurrent requests serialise on the key's primary key instead of racing.
-  ADR 0008 records the trade-off.
+The first implementation of Idempotency-Key stored a snapshot of the HTTP response (status and
+body) and replayed it on retries. It worked, but it was the wrong design:
 
-Candidate B: a convincing concurrency test that tested nothing (insufficient).
-  See 2(b). The AI-written race test was plausible, readable and green, and it could not detect
-  the bug it existed to catch. The lesson: for concurrency, prove the test can fail.
+- the application layer had to know the HTTP representation, a layering violation that the
+  project's import rules exist to prevent;
+- a replay after the event had changed returned stale data with a stale ETag;
+- the snapshot duplicated data that the event row already holds.
 
-Candidate C: "npm audit fix --force" (rejected).
-  The audit reports 7 moderate issues in dev-only dependencies (glob and minimatch via
-  Testcontainers). The automated fix would downgrade Testcontainers to an old major version. That
-  was rejected: the production tree is clean (npm audit --omit=dev reports 0), the vulnerable
-  code runs only in tests, and the downgrade would trade a theoretical issue for real breakage.
-  The finding is documented under known limitations instead.
+It was replaced (migration 0002) by storing the id of the created resource and replaying the
+event's current representation. The key is also inserted first in the transaction, so two
+identical concurrent requests serialise on the key's primary key instead of racing. The
+concurrency suite proves it: 12 simultaneous retries with one key create exactly one event.
+ADR 0008 records the trade-off.
 
-Candidate D: the outbox was underspecified (insufficient).
-  The plan's outbox design was "claim unpublished rows with SKIP LOCKED, publish, record the
-  attempt". Building it showed the gaps: a message that always fails would be retried on every
-  poll forever, and with several relays nothing guaranteed per-event order. The implemented version adds
-  exponential back-off with jitter, dead letters that hold back only their own event, and a
-  per-aggregate ordering rule, each covered by an integration test (migration 0003).
+Other cases where the first AI output was not good enough:
 
-[[YOU: optionally add a sentence on how this changed the way you use AI tools: what you would
-delegate again, and what you would always check yourself.]]
+- A convincing concurrency test that tested nothing (insufficient). See 2(b): the race test was
+  plausible, readable and green, and it could not detect the bug it existed to catch.
+
+- "npm audit fix --force" (rejected). The audit reports 7 moderate issues in dev-only
+  dependencies (glob and minimatch, reached through Testcontainers). The automated fix would
+  downgrade Testcontainers to an old major version. The production dependency tree is clean
+  (npm audit --omit=dev reports 0) and the affected code runs only in tests, so the downgrade
+  would trade a theoretical issue for real breakage. The finding is documented under known
+  limitations instead.
+
+- The outbox was underspecified (insufficient). The planned design was "claim unpublished rows
+  with SKIP LOCKED, publish, record the attempt". Building it showed the gaps: a message that
+  always fails would be retried on every poll forever, and with several relays nothing guaranteed
+  per-event order. The implemented version adds exponential back-off with jitter, dead letters
+  that hold back only their own event, and a per-aggregate ordering rule, each covered by an
+  integration test (migration 0003).
