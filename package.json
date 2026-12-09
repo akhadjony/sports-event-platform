@@ -25,11 +25,15 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate": "tsx --env-file-if-exists=.env src/migrate.ts latest",
+    "db:migrate:down": "tsx --env-file-if-exists=.env src/migrate.ts down",
+    "db:codegen": "tsx scripts/generate-db-types.ts",
+    "db:codegen:check": "tsx scripts/generate-db-types.ts --check"
   },
   "lint-staged": {
     "*.{ts,js,mjs}": [
-      "eslint --fix --max-warnings=0",
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
       "prettier --write"
     ],
     "*.{json,md,yml,yaml}": [
@@ -41,18 +45,29 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@fast-check/vitest": "^0.6.2",
+    "@testcontainers/postgresql": "^12.2.2",
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "fast-check": "^4.11.0",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
+    "kysely-codegen": "^0.20.0",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
+    "testcontainers": "^12.2.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "uuid": "^14.0.3",
+    "zod": "^4.6.7"
   }
 }
