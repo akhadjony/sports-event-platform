@@ -3,7 +3,8 @@ import type { ValidationFailed } from '../domain/shared/validation.js';
 
 export interface EventNotFound {
   readonly code: 'EVENT_NOT_FOUND';
-  readonly eventId: string;
+  /** The id or external reference that was looked up. */
+  readonly reference: string;
 }
 
 export interface CompetitorNotFound {
