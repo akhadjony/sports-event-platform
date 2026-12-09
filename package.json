@@ -32,7 +32,8 @@
     "db:codegen:check": "tsx scripts/generate-db-types.ts --check",
     "openapi:generate": "tsx scripts/generate-openapi.ts",
     "openapi:check": "tsx scripts/generate-openapi.ts --check",
-    "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
+    "db:explain": "tsx scripts/explain-access-patterns.ts"
   },
   "lint-staged": {
     "*.{ts,js,mjs}": [
