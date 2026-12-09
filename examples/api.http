@@ -1,0 +1,59 @@
+# Requests for the VS Code REST Client or JetBrains HTTP Client.
+# Run them top to bottom; ids are captured from earlier responses.
+
+@baseUrl = http://localhost:3000
+
+### Supported sports
+GET {{baseUrl}}/v1/sports
+
+### Register a competitor
+# @name salzburg
+POST {{baseUrl}}/v1/competitors
+Content-Type: application/json
+
+{ "sport": "football", "name": "Salzburg" }
+
+### Register another
+# @name sturm
+POST {{baseUrl}}/v1/competitors
+Content-Type: application/json
+
+{ "sport": "football", "name": "Sturm" }
+
+### Schedule the example event (retry-safe with the Idempotency-Key)
+# @name event
+POST {{baseUrl}}/v1/events
+Content-Type: application/json
+Idempotency-Key: api-http-salzburg-sturm
+
+{
+  "sport": "football",
+  "homeCompetitorId": "{{salzburg.response.body.id}}",
+  "awayCompetitorId": "{{sturm.response.body.id}}",
+  "startsAt": "2025-07-18T18:30:00+02:00",
+  "externalRefs": [{ "provider": "demo-feed", "externalId": "m-1001" }],
+  "metadata": { "round": 1 }
+}
+
+### Get it (send If-None-Match with the ETag to get 304)
+GET {{baseUrl}}/v1/events/{{event.response.body.id}}
+
+### Start it (If-Match = the version you read)
+POST {{baseUrl}}/v1/events/{{event.response.body.id}}/transitions
+Content-Type: application/json
+If-Match: "1"
+
+{ "action": "start" }
+
+### Finish it
+POST {{baseUrl}}/v1/events/{{event.response.body.id}}/transitions
+Content-Type: application/json
+If-Match: "2"
+
+{ "action": "finish", "result": { "home": 2, "away": 1 } }
+
+### Upcoming and live football, soonest first
+GET {{baseUrl}}/v1/events?sport=football&status=scheduled,live&from=2025-01-01T00:00:00Z&limit=20
+
+### Find by upstream provider id
+GET {{baseUrl}}/v1/events/by-external-ref/demo-feed/m-1001

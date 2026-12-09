@@ -1,3 +1,15 @@
+# Full stack: `docker compose up --build`. API on http://localhost:3000 (Swagger UI at /docs).
+# For local development run only the database (`docker compose up -d postgres`) and `npm run dev`.
+
+x-app: &app
+  build: .
+  image: sports-event-platform:local
+  environment: &app-env
+    NODE_ENV: production
+    LOG_LEVEL: info
+    DATABASE_URL: postgres://sports:sports@postgres:5432/sports
+    OUTBOX_POLL_INTERVAL_MS: 500
+
 services:
   postgres:
     image: postgres:18-alpine # keep in sync with test/support/postgres-image.ts
@@ -14,6 +26,44 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Migrations run once, before the API and worker start, never inside them: replicas booting at
+  # the same time would race each other.
+  migrate:
+    <<: *app
+    command: ['node', 'dist/migrate.js', 'latest']
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - '${API_PORT:-3000}:3000'
+    restart: unless-stopped
+    stop_grace_period: 15s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health/ready >/dev/null || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: ['node', '--enable-source-maps', 'dist/worker.js']
+    restart: unless-stopped
+    stop_grace_period: 15s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   postgres-data:
