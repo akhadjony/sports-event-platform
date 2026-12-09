@@ -85,7 +85,8 @@ describe('schema', () => {
         'events_fixture_uq',
         'competitors_sport_name_uq',
         'event_external_refs_provider_external_id_uq',
-        'outbox_messages_unpublished_idx',
+        'outbox_messages_due_idx',
+        'outbox_messages_published_at_idx',
         'idempotency_keys_created_at_idx',
       ]),
     );

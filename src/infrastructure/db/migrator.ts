@@ -2,6 +2,7 @@ import type { Kysely } from 'kysely';
 import { Migrator, NO_MIGRATIONS, type Migration, type MigrationResultSet } from 'kysely/migration';
 import * as initialSchema from './migrations/0001_initial_schema.js';
 import * as idempotencyResourceReference from './migrations/0002_idempotency_resource_reference.js';
+import * as outboxDeadLetters from './migrations/0003_outbox_dead_letters.js';
 
 /**
  * Migrations are registered explicitly rather than discovered on disk: the list is type-checked,
@@ -12,6 +13,7 @@ import * as idempotencyResourceReference from './migrations/0002_idempotency_res
 const MIGRATIONS: Readonly<Record<string, Migration>> = {
   '0001_initial_schema': initialSchema,
   '0002_idempotency_resource_reference': idempotencyResourceReference,
+  '0003_outbox_dead_letters': outboxDeadLetters,
 };
 
 export function createMigrator<T>(db: Kysely<T>): Migrator {

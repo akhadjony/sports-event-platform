@@ -27,6 +27,11 @@ const EnvSchema = z.object({
   OUTBOX_BATCH_SIZE: positiveInt(50),
   OUTBOX_POLL_INTERVAL_MS: positiveInt(1_000),
   OUTBOX_MAX_ATTEMPTS: positiveInt(10),
+  /** Retry backoff grows exponentially from the base to the cap (with jitter). */
+  OUTBOX_BASE_BACKOFF_MS: positiveInt(1_000),
+  OUTBOX_MAX_BACKOFF_MS: positiveInt(5 * 60_000),
+  /** Published messages are kept this long for inspection and replay, then purged. */
+  OUTBOX_RETENTION_HOURS: positiveInt(7 * 24),
   IDEMPOTENCY_KEY_TTL_HOURS: positiveInt(24),
 });
 
@@ -46,6 +51,9 @@ export interface Config {
     readonly batchSize: number;
     readonly pollIntervalMs: number;
     readonly maxAttempts: number;
+    readonly baseBackoffMs: number;
+    readonly maxBackoffMs: number;
+    readonly retentionHours: number;
   };
   readonly idempotencyKeyTtlHours: number;
 }
@@ -98,6 +106,9 @@ export function loadConfig(
       batchSize: e.OUTBOX_BATCH_SIZE,
       pollIntervalMs: e.OUTBOX_POLL_INTERVAL_MS,
       maxAttempts: e.OUTBOX_MAX_ATTEMPTS,
+      baseBackoffMs: e.OUTBOX_BASE_BACKOFF_MS,
+      maxBackoffMs: e.OUTBOX_MAX_BACKOFF_MS,
+      retentionHours: e.OUTBOX_RETENTION_HOURS,
     },
     idempotencyKeyTtlHours: e.IDEMPOTENCY_KEY_TTL_HOURS,
   };

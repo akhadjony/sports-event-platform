@@ -19,4 +19,6 @@ export interface IdempotencyStore {
   find(scope: string, key: string): Promise<IdempotencyRecord | undefined>;
   /** Fails if another request (possibly concurrent) already claimed the key. */
   save(record: IdempotencyRecord): Promise<Result<void, IdempotencyKeyTaken>>;
+  /** Deletes up to `limit` records created before `cutoff`; returns how many were deleted. */
+  deleteCreatedBefore(cutoff: Instant, limit: number): Promise<number>;
 }

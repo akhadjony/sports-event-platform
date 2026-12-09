@@ -72,6 +72,7 @@ export interface OutboxMessages {
   aggregate_version: number;
   attempts: Generated<number>;
   available_at: Timestamp;
+  dead_lettered_at: Timestamp | null;
   id: string;
   last_error: string | null;
   occurred_at: Timestamp;

@@ -59,4 +59,23 @@ export class KyselyIdempotencyStore implements IdempotencyStore {
       throw error;
     }
   }
+
+  async deleteCreatedBefore(cutoff: Instant, limit: number): Promise<number> {
+    const result = await this.#db
+      .deleteFrom('idempotency_keys')
+      .where((eb) =>
+        eb(
+          eb.refTuple('scope', 'key'),
+          'in',
+          eb
+            .selectFrom('idempotency_keys')
+            .select(['scope', 'key'])
+            .where('created_at', '<', Instant.toDate(cutoff))
+            .limit(limit)
+            .$asTuple('scope', 'key'),
+        ),
+      )
+      .executeTakeFirst();
+    return Number(result.numDeletedRows);
+  }
 }
