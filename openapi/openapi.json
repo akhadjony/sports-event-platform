@@ -34,6 +34,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -76,6 +86,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -94,6 +114,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SportList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -141,6 +171,16 @@
           },
           "409": {
             "description": "A competitor with this name already exists in the sport",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -206,6 +246,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -252,6 +302,16 @@
           },
           "404": {
             "description": "No such competitor",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -325,6 +385,16 @@
           },
           "422": {
             "description": "A business rule was violated, or the idempotency key was reused",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -438,6 +508,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -503,6 +583,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -555,6 +645,16 @@
           },
           "404": {
             "description": "No event carries this external reference",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -668,6 +768,16 @@
           },
           "428": {
             "description": "If-Match is missing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)",
             "content": {
               "application/problem+json": {
                 "schema": {

@@ -9,7 +9,7 @@ import { etagFor, matchesIfNoneMatch, parseIfMatch } from '../etag.js';
 import { presentEvent } from '../presenters/event-presenter.js';
 import { ProblemError } from '../problem-details.js';
 import { nextPageLink, orProblem, splitList } from '../results.js';
-import { IdParams, jsonResponse, problemResponse } from '../schemas/common.js';
+import { IdParams, jsonResponse, OTHER_ERRORS, problemResponse } from '../schemas/common.js';
 import {
   CreateEventBodySchema,
   EventCursorPosition,
@@ -44,6 +44,7 @@ export const eventRoutes: FastifyPluginCallbackZod<{ readonly application: Appli
           400: problemResponse('The request is malformed or invalid'),
           409: problemResponse('Duplicate fixture or external reference'),
           422: problemResponse('A business rule was violated, or the idempotency key was reused'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },
@@ -76,6 +77,7 @@ export const eventRoutes: FastifyPluginCallbackZod<{ readonly application: Appli
         response: {
           200: jsonResponse('One page of events', EventPageSchema),
           400: problemResponse('Invalid filter, limit or cursor'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },
@@ -132,6 +134,7 @@ export const eventRoutes: FastifyPluginCallbackZod<{ readonly application: Appli
           304: z.null().meta({ description: 'Not modified: the cached copy is current' }),
           400: problemResponse('The id is not a valid UUID'),
           404: problemResponse('No such event'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },
@@ -158,6 +161,7 @@ export const eventRoutes: FastifyPluginCallbackZod<{ readonly application: Appli
           200: jsonResponse('The event', EventSchema),
           400: problemResponse('Invalid provider or external id'),
           404: problemResponse('No event carries this external reference'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },
@@ -194,6 +198,7 @@ export const eventRoutes: FastifyPluginCallbackZod<{ readonly application: Appli
           412: problemResponse('Stale version: re-read the event and retry'),
           422: problemResponse('A business rule was violated (for example a draw in ice hockey)'),
           428: problemResponse('If-Match is missing'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },

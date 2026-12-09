@@ -70,6 +70,10 @@ export const problemResponse = (
   content: { 'application/problem+json': { schema: ProblemSchema } },
 });
 
+/** Failures any operation can produce, documented once as the `default` response. */
+export const OTHER_ERRORS =
+  'Any other error: 413 or 415 for an unacceptable body, 500 for a bug (quote the requestId), 503 when overloaded or the database is unavailable (honour Retry-After)';
+
 export const PageInfoSchema = z
   .object({
     limit: z.int(),

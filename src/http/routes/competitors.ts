@@ -5,7 +5,7 @@ import { decodeCursor, encodeCursor } from '../cursor.js';
 import { presentCompetitor } from '../presenters/event-presenter.js';
 import { ProblemError } from '../problem-details.js';
 import { nextPageLink, orProblem } from '../results.js';
-import { IdParams, jsonResponse, problemResponse } from '../schemas/common.js';
+import { IdParams, jsonResponse, OTHER_ERRORS, problemResponse } from '../schemas/common.js';
 import {
   CompetitorCursorPosition,
   CompetitorPageSchema,
@@ -29,6 +29,7 @@ export const competitorRoutes: FastifyPluginCallbackZod<{
           201: jsonResponse('The registered competitor', CompetitorSchema),
           400: problemResponse('The request is malformed or invalid'),
           409: problemResponse('A competitor with this name already exists in the sport'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },
@@ -50,6 +51,7 @@ export const competitorRoutes: FastifyPluginCallbackZod<{
         response: {
           200: jsonResponse('One page of competitors', CompetitorPageSchema),
           400: problemResponse('Invalid filter, limit or cursor'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },
@@ -93,6 +95,7 @@ export const competitorRoutes: FastifyPluginCallbackZod<{
           200: jsonResponse('The competitor', CompetitorSchema),
           400: problemResponse('The id is not a valid UUID'),
           404: problemResponse('No such competitor'),
+          default: problemResponse(OTHER_ERRORS),
         },
       },
     },

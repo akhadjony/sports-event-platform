@@ -1,6 +1,6 @@
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import type { Application } from '../../application/application.js';
-import { jsonResponse } from '../schemas/common.js';
+import { jsonResponse, OTHER_ERRORS, problemResponse } from '../schemas/common.js';
 import { SportListSchema } from '../schemas/sport.js';
 
 export const sportRoutes: FastifyPluginCallbackZod<{ readonly application: Application }> = (
@@ -15,7 +15,10 @@ export const sportRoutes: FastifyPluginCallbackZod<{ readonly application: Appli
         tags: ['sports'],
         operationId: 'listSports',
         summary: 'List the supported sports',
-        response: { 200: jsonResponse('All supported sports', SportListSchema) },
+        response: {
+          200: jsonResponse('All supported sports', SportListSchema),
+          default: problemResponse(OTHER_ERRORS),
+        },
       },
     },
     async (_request, reply) => {
