@@ -1,6 +1,6 @@
 # Testing
 
-**298 tests**: 175 unit, 4 type-level files, 119 against real PostgreSQL. `npm test` runs them all
+**298 tests**: 175 unit, 4 type-level (in one file), 119 against real PostgreSQL. `npm test` runs them all
 in under 5 seconds on a laptop once the PostgreSQL image is pulled. Coverage: 90% of statements and 86% of branches
 overall. `src/domain` has a 90% threshold that fails the run.
 
